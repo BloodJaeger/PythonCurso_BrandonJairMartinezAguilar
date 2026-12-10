@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from dependency_injector import containers, providers
 
 class Producto:
     """ Clase producto: Almacena nombre y precio de un articulo """
@@ -115,7 +116,9 @@ obj2 = Singelton()
 
 print(obj1 is obj2)
 
-#Decorator
+#=============================================
+#               Ejemplo de Decorator
+#=============================================
 
 class Notificador:
     def enviar(self, mensaje):
@@ -140,7 +143,70 @@ class NotificadorSMS:
         return f"{resultado} y SMS"
 
 
-# Uso encadenado
 notificador = NotificadorSMS(NotificadorEmail(Notificador()))
 print(notificador.enviar("Pedido confirmado"))
+
+
+#=============================================
+#                 SESSION 5
+#           Inyeccion de dependencias
+#=============================================
+
+
+#Contenedor manual
+class Contenedor:
+    def __init__(self):
+        self._registro = {}
+
+    def registrar(self, nombre: str, proveedor):
+        self._registro[nombre] = proveedor
+
+    def resuelve(self, nombre):
+        self._registro[nombre]()
+
+
+
+# Instancia
+service = ServicioOrden(Logger())
+contenedor = Contenedor()
+contenedor._registrar("logger", Logger())
+contenedor._registrar("service", lambda: ServicioOrden(contenedor.resuelve("logger")))
+
+
+loggerInyecta = contenedor.resuelve("logger")
+serviceInyectado = contenedor.resuelve("service")
+serviceInyectado2 = contenedor.resuelve("service")
+serviceInyectado3 = contenedor.resuelve("service")
+
+#=========================
+
+
+class Logger:
+    def info(self, mgs):
+        print(f"[INFO] -- {mgs}")
+
+
+class Repositorio:
+    def guardar(self, data):
+        print(f"Imprimiendo datos -- {data}")
+
+
+class ServicioOrden:
+    def __init__(self, logger, repo):
+        self.logger = logger
+        self.repo = repo
+    
+    def procesar(self):
+        self.logger.info("Procesando Orden...")
+        self.repo.guardar("Guardando...")
+
+class Container(containers.DeclarativeContainer):
+    logger = providers.Singleton(Logger)
+    repo = providers.Factory(Repositorio)
+    service_orden = providers.Factory(ServicioOrden, repo=repo, logger=logger)
+
+#Instancia
+container_inyector = Container()
+servicio_orden_inyectado = container_inyector.service_orden()
+servicio_orden_inyectado.procesar()
 

@@ -28,12 +28,10 @@ def test_repositorio_guardar(capsys):
 
 
 def test_container_singleton_y_factory(container):
-    # Logger debe ser Singleton (misma instancia)
     logger1 = container.logger()
     logger2 = container.logger()
     assert logger1 is logger2
 
-    # Repositorio y ServicioOrden deben ser Factory (instancias distintas)
     repo1 = container.repo()
     repo2 = container.repo()
     assert repo1 is not repo2
@@ -53,15 +51,12 @@ def test_servicio_orden_con_container_real(container, capsys):
 
 
 def test_servicio_orden_con_mocks_y_override(container):
-    # Creamos mocks para aislar ServicioOrden de sus dependencias reales
     mock_logger = MagicMock(spec=Logger)
     mock_repo = MagicMock(spec=Repositorio)
 
-    # Sobrescribimos los providers del contenedor temporalmente
     with container.logger.override(mock_logger), container.repo.override(mock_repo):
         servicio = container.service_orden()
         servicio.procesar()
 
-    # Verificamos que se llamaron los métodos exactos con los argumentos esperados
     mock_logger.info.assert_called_once_with("Procesando Orden...")
     mock_repo.guardar.assert_called_once_with("Guardando...")
